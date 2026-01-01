@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro Stopwatch with Themes</title>
+    <style>
+        /* Theme Variables */
+        :root {
+            --bg-color: #121212;
+            --text-color: #ffffff;
+            --accent-color: #00e676;
+            --surface-color: #1e1e1e;
+            --btn-text: #000;
+        }
+
+        /* Light Theme */
+        [data-theme="light"] {
+            --bg-color: #f0f2f5;
+            --text-color: #1c1e21;
+            --accent-color: #007bff;
+            --surface-color: #ffffff;
+            --btn-text: #fff;
+        }
+
+        /* Midnight Blue Theme */
+        [data-theme="blue"] {
+            --bg-color: #0f172a;
+            --text-color: #f8fafc;
+            --accent-color: #38bdf8;
+            --surface-color: #1e293b;
+            --btn-text: #000;
+        }
+
+        /* Sunset Theme */
+        [data-theme="sunset"] {
+            --bg-color: #2d1b1e;
+            --text-color: #fff;
+            --accent-color: #ff7e5f;
+            --surface-color: #3d2b2e;
+            --btn-text: #fff;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            transition: all 0.3s ease;
+        }
+
+        /* Theme Selector Styling */
+        .theme-switcher {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        select {
+            padding: 8px;
+            border-radius: 5px;
+            background: var(--surface-color);
+            color: var(--text-color);
+            border: 1px solid var(--accent-color);
+            cursor: pointer;
+        }
+
+        .container {
+            text-align: center;
+            background: var(--surface-color);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            width: 350px;
+        }
+
+        .time-display {
+            font-size: 3.5rem;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+            margin-bottom: 20px;
+        }
+
+        .milliseconds { font-size: 1.5rem; opacity: 0.6; }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        button {
+            border: none;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn-start { background: var(--accent-color); color: var(--btn-text); }
+        .btn-stop { background: #ff5252; color: #fff; display: none; }
+        .btn-lap { background: #555; color: #fff; }
+        .btn-reset { grid-column: span 2; background: transparent; border: 1px solid #ff5252; color: #ff5252; margin-top: 10px;}
+
+        .laps-container {
+            max-height: 120px;
+            overflow-y: auto;
+            margin-top: 20px;
+            border-top: 1px solid #444;
+            text-align: left;
+        }
+
+        .lap-item { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #333; font-size: 0.9rem;}
+    </style>
+</head>
+<body>
+
+    <div class="theme-switcher">
+        <label>Theme: </label>
+        <select id="themeSelect">
+            <option value="dark">Dark Neon</option>
+            <option value="light">Light Bright</option>
+            <option value="blue">Midnight Blue</option>
+            <option value="sunset">Sunset Orange</option>
+        </select>
+    </div>
+
+    <div class="container">
+        <div class="time-display" id="display">00:00:00<span class="milliseconds">.000</span></div>
+
+        <div class="controls">
+            <button class="btn-start" id="startBtn">Start</button>
+            <button class="btn-stop" id="stopBtn">Stop</button>
+            <button class="btn-lap" id="lapBtn">Lap</button>
+            <button class="btn-reset" id="resetBtn">Reset</button>
+        </div>
+
+        <div class="laps-container" id="lapsList"></div>
+    </div>
+
+    <script>
+        let startTime, elapsedTime = 0, timerInterval, isRunning = false, lapCount = 0;
+
+        const display = document.getElementById('display');
+        const lapsList = document.getElementById('lapsList');
+        const themeSelect = document.getElementById('themeSelect');
+
+        // Theme Change Logic
+        themeSelect.addEventListener('change', (e) => {
+            document.documentElement.setAttribute('data-theme', e.target.value);
+        });
+
+        function timeToString(time) {
+            let mm = Math.floor((time % 3600000) / 60000);
+            let ss = Math.floor((time % 60000) / 1000);
+            let ms = Math.floor(time % 1000);
+            return {
+                main: `${mm.toString().padStart(2, "0")}:${ss.toString().padStart(2, "0")}`,
+                ms: `.${ms.toString().padStart(3, "0")}`
+            };
+        }
+
+        function print(txt) {
+            const t = timeToString(txt);
+            display.innerHTML = `${t.main}<span class="milliseconds">${t.ms}</span>`;
+        }
+
+        function start() {
+            if (isRunning) return;
+            startTime = Date.now() - elapsedTime;
+            timerInterval = setInterval(() => {
+                elapsedTime = Date.now() - startTime;
+                print(elapsedTime);
+            }, 10);
+            isRunning = true;
+            document.getElementById('startBtn').style.display = 'none';
+            document.getElementById('stopBtn').style.display = 'inline-block';
+        }
+
+        function stop() {
+            clearInterval(timerInterval);
+            isRunning = false;
+            document.getElementById('startBtn').style.display = 'inline-block';
+            document.getElementById('stopBtn').style.display = 'none';
+        }
+
+        function reset() {
+            stop(); elapsedTime = 0; lapCount = 0;
+            print(0); lapsList.innerHTML = '';
+        }
+
+        function lap() {
+            if (!isRunning) return;
+            lapCount++;
+            const t = timeToString(elapsedTime);
+            const div = document.createElement('div');
+            div.className = 'lap-item';
+            div.innerHTML = `<span>Lap ${lapCount}</span><span>${t.main}${t.ms}</span>`;
+            lapsList.prepend(div);
+        }
+
+        // Shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') { e.preventDefault(); isRunning ? stop() : start(); }
+            if (e.code === 'KeyR') reset();
+            if (e.code === 'KeyL') lap();
+        });
+
+        document.getElementById('startBtn').addEventListener('click', start);
+        document.getElementById('stopBtn').addEventListener('click', stop);
+        document.getElementById('resetBtn').addEventListener('click', reset);
+        document.getElementById('lapBtn').addEventListener('click', lap);
+    </script>
+</body>
+</html>
